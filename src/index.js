@@ -106,12 +106,12 @@ async function route(req, env, url) {
   if ((m = p.match(/^\/w\/([a-z0-9-]+)$/)) && M === 'GET') {
     const d = await wallData(env, m[1]);
     if (!d) return html('<p style="font-family:system-ui;text-align:center">Wall not found</p>', 404);
-    return html(wallHtml(d.s, d.items, d.branding, url.searchParams.has('embed')), 200, { 'cache-control': 'public, max-age=60' });
+    return html(wallHtml(d.s, d.items, d.branding, url.searchParams.has('embed')), 200, { 'cache-control': 'no-cache' });
   }
   if ((m = p.match(/^\/api\/public\/wall\/([a-z0-9-]+)$/)) && M === 'GET') {
     const d = await wallData(env, m[1]);
     if (!d) return err(404, 'Not found');
-    return json({ name: d.s.name, brand_color: d.s.brand_color, branding: d.branding, testimonials: d.items.map(({ name, title, rating, body, created_at }) => ({ name, title, rating, body, created_at })) }, 200, { 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=60' });
+    return json({ name: d.s.name, brand_color: d.s.brand_color, branding: d.branding, testimonials: d.items.map(({ name, title, rating, body, created_at }) => ({ name, title, rating, body, created_at })) }, 200, { 'access-control-allow-origin': '*', 'cache-control': 'no-cache' });
   }
   if ((m = p.match(/^\/api\/public\/collect\/([a-z0-9-]+)$/)) && M === 'POST') {
     const ip = clientIp(req);

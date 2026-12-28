@@ -65,4 +65,6 @@ r = await t.del(`/api/spaces/${sid}`);
 t.check('delete wall', r.status === 200, r.data);
 r = await t.get(`/w/${slug}`);
 t.check('deleted wall is gone', r.status === 404, r.status);
+r = await t.del("/api/me");
+t.check("test account removed", r.status === 200, r.status);
 t.summary();

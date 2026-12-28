@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "praisewall",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/c/*", "/w/*", "/__scheduled"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "praisewall", "database_id": "c0e76b3e-c2f5-4167-a7df-21821192f638", "migrations_dir": "migrations" }],
+  "triggers": { "crons": ["17 3 * * *"] },
+  "observability": { "enabled": true }
+}

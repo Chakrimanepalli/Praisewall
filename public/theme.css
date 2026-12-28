@@ -1,0 +1,12 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap');
+:root{
+  --font-body:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-display:Fraunces,Georgia,"Times New Roman",serif;
+  --brand:#e2553b;--brand-hover:#c9442c;--brand-ink:#c2410c;--on-brand:#fff;--brand-shadow:rgba(226,85,59,.45);--ring:rgba(226,85,59,.25);
+  --bg:#faf7f2;--surface:#fff;--surface-2:#f4efe7;--ink:#1c1917;--muted:#78716c;--line:#ece7df;--line-strong:#ddd5c9;
+  --ok:#15803d;--ok-bg:#dcfce7;--danger:#b91c1c;--danger-bg:#fee2e2;--warn:#a16207;--warn-bg:#fef3c7;
+  --shadow:0 1px 2px rgba(28,25,23,.04),0 8px 24px -14px rgba(28,25,23,.12);
+  --side-bg:#1c1917;--side-ink:#faf7f2;--side-muted:#a8a29e;--side-hover:#292524;--side-active:#3a3431;--side-line:#33302d;
+  --hero-bg:linear-gradient(135deg,#e2553b 0%,#9a3412 55%,#1c1917 100%);
+  --code-bg:#1c1917;--code-ink:#fde8d8;
+}

@@ -1,7 +1,7 @@
-import { makeHandler, json, err, html, esc, now, readJson, v, currentUser, rateLimit, slugify, HttpError, clientIp, verifyTurnstile } from './core.js';
+import { makeHandler, json, err, html, esc, now, readJson, v, currentUser, rateLimit, slugify, HttpError, clientIp, verifyTurnstile, emailEnabled, sendEmail } from './core.js';
 
 const PLANS = {
-  free: { name: 'Free', price: 0, limits: { spaces: 1, testimonials: 15, branding: true }, features: ['1 wall', '15 testimonials', 'Collection link and embed', 'Praisewall badge on your wall'] },
+  free: { name: 'Free', price: 0, limits: { spaces: 1, testimonials: 15, branding: true }, features: ['1 wall', '15 testimonials', 'Collection link and embed', 'Video testimonials and Google review import', 'Praisewall badge on your wall'] },
   pro: { name: 'Pro', price: 249, popular: true, limits: { spaces: 5, testimonials: 1000, branding: false }, features: ['5 walls', '1,000 testimonials', 'Remove the Praisewall badge', 'Auto-approve option', 'Priority support'] },
   business: { name: 'Business', price: 699, limits: { spaces: 25, testimonials: 10000, branding: false }, features: ['25 walls for clients', '10,000 testimonials', 'Everything in Pro', 'Best for agencies'] },
 };
@@ -116,7 +116,7 @@ async function wallData(env, slug) {
   return { s, items, branding: lim(plan).branding };
 }
 
-async function route(req, env, url) {
+async function route(req, env, url, ctx) {
   const p = url.pathname, M = req.method;
   let m;
   if ((m = p.match(/^\/c\/([a-z0-9-]+)$/)) && M === 'GET') {
@@ -149,6 +149,11 @@ async function route(req, env, url) {
     if ((await countForUser(env, s.user_id)) >= lim(plan).testimonials) return err(403, `${s.name} isn't collecting new testimonials right now.`);
     await env.DB.prepare('INSERT INTO testimonials (space_id, name, title, email, rating, body, video_url, status, source, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(s.id, d.name, d.title ?? null, email, d.rating, d.body, d.video_url ?? null, s.auto_approve && plan !== 'free' ? 'approved' : 'pending', d.video_url ? 'video' : 'form', now()).run();
+    if (emailEnabled(env) && ctx) {
+      const owner = await env.DB.prepare('SELECT email FROM users WHERE id = ?').bind(s.user_id).first();
+      if (owner) ctx.waitUntil(sendEmail(env, { fromName: 'Praisewall', to: owner.email, subject: `New ${d.rating}-star testimonial for ${s.name}`, replyTo: email || undefined,
+        text: `${d.name}${d.title ? ` (${d.title})` : ''} left a ${d.rating}-star testimonial for ${s.name}:\n\n${d.body || '(video only)'}${d.video_url ? `\n\nVideo: ${d.video_url}` : ''}\n\nApprove it to show it on your wall: ${url.origin}/app#/app/wall/${s.id}` }));
+    }
     return json({ ok: true }, 201);
   }
   if (!p.startsWith('/api/')) return null;

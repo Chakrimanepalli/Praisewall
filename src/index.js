@@ -1,7 +1,7 @@
 import { makeHandler, json, err, html, esc, now, readJson, v, currentUser, rateLimit, slugify, HttpError, clientIp, verifyTurnstile, emailEnabled, sendEmail } from './core.js';
 
 const PLANS = {
-  free: { name: 'Free', price: 0, limits: { spaces: 1, testimonials: 15, branding: true }, features: ['1 wall', '15 testimonials', 'Collection link and embed', 'Video testimonials and Google review import', 'Praisewall badge on your wall'] },
+  free: { name: 'Free', price: 0, limits: { spaces: 1, testimonials: 15, branding: true }, features: ['1 wall', '15 testimonials', 'Collection link and embed', 'Video testimonials and Google review import', 'Grid or carousel layout', 'Praisewall badge on your wall'] },
   pro: { name: 'Pro', price: 249, popular: true, limits: { spaces: 5, testimonials: 1000, branding: false }, features: ['5 walls', '1,000 testimonials', 'Remove the Praisewall badge', 'Auto-approve option', 'Priority support'] },
   business: { name: 'Business', price: 699, limits: { spaces: 25, testimonials: 10000, branding: false }, features: ['25 walls for clients', '10,000 testimonials', 'Everything in Pro', 'Best for agencies'] },
 };
@@ -92,18 +92,18 @@ catch(x){document.getElementById('msg').innerHTML='<div class="alert" role="aler
 }
 
 const videoBox = (t) => { const src = t.video_url && videoEmbed(t.video_url); return src ? `<div class="v"><iframe src="${esc(src)}" title="Video testimonial from ${esc(t.name)}" loading="lazy" allow="fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : ''; };
-function wallHtml(s, items, branding, embed) {
+function wallHtml(s, items, branding, embed, layout) {
   const avg = items.length ? (items.reduce((a, t) => a + t.rating, 0) / items.length).toFixed(1) : null;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>What customers say about ${esc(s.name)}</title>
 <link rel="icon" href="/favicon.svg"><style>
 body{margin:0;font:15px/1.6 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1917;background:${embed ? 'transparent' : '#faf7f2'}}
 .w{max-width:1100px;margin:0 auto;padding:${embed ? '8px' : '48px 18px'}}h1{font:700 clamp(26px,4vw,40px)/1.15 Fraunces,Georgia,serif;letter-spacing:-.02em;margin:0 0 8px;text-align:center}
-.sub{text-align:center;color:#78716c;margin-bottom:32px}.grid{columns:3 300px;column-gap:16px}
+.sub{text-align:center;color:#78716c;margin-bottom:32px}.grid{columns:3 300px;column-gap:16px}.car{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}.car .t{flex:0 0 min(320px,85%);scroll-snap-align:start;margin:0}
 .t{break-inside:avoid;background:#fff;border:1px solid #ece7df;border-radius:16px;padding:20px;margin:0 0 16px;box-shadow:0 1px 2px rgba(0,0,0,.03),0 8px 24px -12px rgba(0,0,0,.08)}
 .t p{margin:10px 0 14px;white-space:pre-line}.who{display:flex;gap:10px;align-items:center}.av{width:38px;height:38px;border-radius:50%;background:${s.brand_color};color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
 .v{position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;margin:10px 0 4px;background:#000}.v iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.n{font-weight:600}.r{font-size:13px;color:#78716c}.b{text-align:center;margin-top:20px;font-size:12px}.b a{color:#78716c;text-decoration:none}.e{text-align:center;color:#78716c;padding:40px}</style></head>
 <body><div class="w">${embed ? '' : `<h1>Loved by ${esc(s.name)} customers</h1><div class="sub">${avg ? `${stars(Math.round(avg))} <strong>${avg}</strong> from ${items.length} review${items.length > 1 ? 's' : ''}` : ''}</div>`}
-${items.length ? `<div class="grid">${items.map((t) => `<figure class="t" style="margin:0 0 16px">${stars(t.rating)}${videoBox(t)}${t.body ? `<p>${esc(t.body)}</p>` : '<div style="height:12px"></div>'}<figcaption class="who"><span class="av" aria-hidden="true">${initials(t.name)}</span><span><span class="n">${esc(t.name)}</span>${t.title ? `<br><span class="r">${esc(t.title)}</span>` : ''}</span></figcaption></figure>`).join('')}</div>` : '<div class="e">No testimonials to show yet.</div>'}
+${items.length ? `<div class="${layout === 'carousel' ? 'car' : 'grid'}">${items.map((t) => `<figure class="t" style="margin:0 0 16px">${stars(t.rating)}${videoBox(t)}${t.body ? `<p>${esc(t.body)}</p>` : '<div style="height:12px"></div>'}<figcaption class="who"><span class="av" aria-hidden="true">${initials(t.name)}</span><span><span class="n">${esc(t.name)}</span>${t.title ? `<br><span class="r">${esc(t.title)}</span>` : ''}</span></figcaption></figure>`).join('')}</div>` : '<div class="e">No testimonials to show yet.</div>'}
 ${branding ? '<div class="b"><a href="/" target="_blank" rel="noopener">Made with ♥ Praisewall</a></div>' : ''}</div>
 ${embed ? `<script>const s=()=>parent.postMessage({praisewall:'${esc(s.slug)}',h:document.documentElement.scrollHeight},'*');addEventListener('load',s);new ResizeObserver(s).observe(document.body)</script>` : ''}</body></html>`;
 }
@@ -127,7 +127,7 @@ async function route(req, env, url, ctx) {
   if ((m = p.match(/^\/w\/([a-z0-9-]+)$/)) && M === 'GET') {
     const d = await wallData(env, m[1]);
     if (!d) return html('<p style="font-family:system-ui;text-align:center">Wall not found</p>', 404);
-    return html(wallHtml(d.s, d.items, d.branding, url.searchParams.has('embed')), 200, { 'cache-control': 'no-cache' });
+    return html(wallHtml(d.s, d.items, d.branding, url.searchParams.has('embed'), url.searchParams.get('layout')), 200, { 'cache-control': 'no-cache' });
   }
   if ((m = p.match(/^\/api\/public\/wall\/([a-z0-9-]+)$/)) && M === 'GET') {
     const d = await wallData(env, m[1]);

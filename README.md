@@ -37,3 +37,6 @@ node test/smoke.mjs http://localhost:8787
 
 ## Free-tier fit
 Static files are free and unlimited. Each wall view is one Worker request and one D1 read of up to 200 rows; the free tier (100,000 requests and 5 million rows read a day) covers thousands of daily wall views. Past that, Workers Paid is $5/month.
+
+## Email
+Set the `RESEND_API_KEY` secret to switch on emails (sent from alerts@c2cv.com, replies to support.c2cv@gmail.com; `ALERT_FROM` optional).
